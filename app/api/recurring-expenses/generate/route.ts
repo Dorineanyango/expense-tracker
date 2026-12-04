@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { requireSession } from '@/lib/auth'
 import connectDB from '@/lib/mongodb'
 import RecurringExpense from '@/models/RecurringExpense'
 import Expense from '@/models/Expense'
 
 export async function POST(request: NextRequest) {
   try {
-    const token = request.cookies.get('auth_token')
-    if (!token) {
-      return NextResponse.json({ message: 'Not authenticated' }, { status: 401 })
-    }
+    const session = requireSession(request)
+    if (session instanceof NextResponse) return session
+    const userId = session
 
     await connectDB()
 
@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
 
     // Find all active recurring expenses that are due
     const dueRecurringExpenses = await RecurringExpense.find({
-      userId: token.value,
+      userId: userId,
       isActive: true,
       nextDueDate: { $lte: today },
     })
@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
     for (const recurring of dueRecurringExpenses) {
       // Create the expense
       await Expense.create({
-        userId: token.value,
+        userId: userId,
         amount: recurring.amount,
         category: recurring.category,
         description: `${recurring.description} (Auto-generated)`,

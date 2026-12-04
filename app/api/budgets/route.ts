@@ -1,18 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { requireSession } from '@/lib/auth'
 import connectDB from '@/lib/mongodb'
 import Budget from '@/models/Budget'
 import Expense from '@/models/Expense'
 
 export async function GET(request: NextRequest) {
   try {
-    const token = request.cookies.get('auth_token')
-    if (!token) {
-      return NextResponse.json({ message: 'Not authenticated' }, { status: 401 })
-    }
+    const session = requireSession(request)
+    if (session instanceof NextResponse) return session
+    const userId = session
 
     await connectDB()
 
-    const budgets = await Budget.find({ userId: token.value }).sort({ category: 1 })
+    const budgets = await Budget.find({ userId: userId }).sort({ category: 1 })
 
     // Get current month spending for each budget category
     const now = new Date()
@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
     const budgetsWithSpending = await Promise.all(
       budgets.map(async (budget) => {
         const expenses = await Expense.find({
-          userId: token.value,
+          userId: userId,
           category: budget.category,
           date: { $gte: firstDayOfMonth, $lte: lastDayOfMonth },
         })
@@ -52,10 +52,9 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const token = request.cookies.get('auth_token')
-    if (!token) {
-      return NextResponse.json({ message: 'Not authenticated' }, { status: 401 })
-    }
+    const session = requireSession(request)
+    if (session instanceof NextResponse) return session
+    const userId = session
 
     const { category, amount, period } = await request.json()
 
@@ -66,13 +65,13 @@ export async function POST(request: NextRequest) {
     await connectDB()
 
     // Check if budget already exists for this category
-    const existingBudget = await Budget.findOne({ userId: token.value, category })
+    const existingBudget = await Budget.findOne({ userId: userId, category })
     if (existingBudget) {
       return NextResponse.json({ message: 'Budget for this category already exists' }, { status: 400 })
     }
 
     const budget = await Budget.create({
-      userId: token.value,
+      userId: userId,
       category,
       amount,
       period: period || 'monthly',

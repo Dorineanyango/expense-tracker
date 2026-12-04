@@ -1,26 +1,34 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { clearSessionCookie, requireSession } from '@/lib/auth'
 import connectDB from '@/lib/mongodb'
 import User from '@/models/User'
 import Expense from '@/models/Expense'
+import Income from '@/models/Income'
+import Budget from '@/models/Budget'
+import RecurringExpense from '@/models/RecurringExpense'
+import SavingsGoal from '@/models/SavingsGoal'
 
 export async function POST(request: NextRequest) {
   try {
-    const token = request.cookies.get('auth_token')
-
-    if (!token) {
-      return NextResponse.json({ message: 'Unauthorized' }, { status: 401 })
-    }
+    const session = requireSession(request)
+    if (session instanceof NextResponse) return session
+    const userId = session
 
     await connectDB()
 
-    // Delete all user's expenses
-    await Expense.deleteMany({ userId: token.value })
+    await Promise.all([
+      Expense.deleteMany({ userId }),
+      Income.deleteMany({ userId }),
+      Budget.deleteMany({ userId }),
+      RecurringExpense.deleteMany({ userId }),
+      SavingsGoal.deleteMany({ userId }),
+    ])
 
     // Delete user account
-    await User.findByIdAndDelete(token.value)
+    await User.findByIdAndDelete(userId)
 
     const response = NextResponse.json({ success: true })
-    response.cookies.delete('auth_token')
+    clearSessionCookie(response)
 
     return response
   } catch (error) {

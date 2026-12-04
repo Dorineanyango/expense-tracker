@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { requireSession } from '@/lib/auth'
 import connectDB from '@/lib/mongodb'
 import Income from '@/models/Income'
 import Expense from '@/models/Expense'
 
 export async function GET(request: NextRequest) {
   try {
-    const token = request.cookies.get('auth_token')
-    if (!token) {
-      return NextResponse.json({ message: 'Not authenticated' }, { status: 401 })
-    }
+    const session = requireSession(request)
+    if (session instanceof NextResponse) return session
+    const userId = session
 
     await connectDB()
 
@@ -18,12 +18,12 @@ export async function GET(request: NextRequest) {
     const lastDayOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0)
 
     const monthlyIncome = await Income.find({
-      userId: token.value,
+      userId: userId,
       date: { $gte: firstDayOfMonth, $lte: lastDayOfMonth },
     })
 
     const monthlyExpenses = await Expense.find({
-      userId: token.value,
+      userId: userId,
       date: { $gte: firstDayOfMonth, $lte: lastDayOfMonth },
     })
 
@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
     const netSavings = totalIncome - totalExpenses
 
     // Get all-time income
-    const allIncome = await Income.find({ userId: token.value })
+    const allIncome = await Income.find({ userId: userId })
     const totalAllTimeIncome = allIncome.reduce((sum, inc) => sum + inc.amount, 0)
 
     // Income by category

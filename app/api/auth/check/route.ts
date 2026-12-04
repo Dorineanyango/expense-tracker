@@ -1,19 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getSessionUserId } from '@/lib/auth'
 import connectDB from '@/lib/mongodb'
 import User from '@/models/User'
 
 export async function GET(request: NextRequest) {
   try {
-    const token = request.cookies.get('auth_token')
+    const userId = getSessionUserId(request)
 
-    if (!token) {
+    if (!userId) {
       return NextResponse.json({ authenticated: false }, { status: 401 })
     }
 
     await connectDB()
 
     // Check if token is a valid ObjectId (24 hex characters)
-    if (!/^[0-9a-fA-F]{24}$/.test(token.value)) {
+    if (!/^[0-9a-fA-F]{24}$/.test(userId)) {
       // Invalid token format (old email-based token), clear it
       const response = NextResponse.json({ authenticated: false }, { status: 401 })
       response.cookies.delete('auth_token')
@@ -21,7 +22,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Verify user exists in database
-    const user = await User.findById(token.value)
+    const user = await User.findById(userId)
     if (!user) {
       const response = NextResponse.json({ authenticated: false }, { status: 401 })
       response.cookies.delete('auth_token')

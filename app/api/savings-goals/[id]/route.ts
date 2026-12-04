@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { requireSession } from '@/lib/auth'
 import connectDB from '@/lib/mongodb'
 import SavingsGoal from '@/models/SavingsGoal'
 import mongoose from 'mongoose'
@@ -8,10 +9,9 @@ export async function PUT(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const token = request.cookies.get('auth_token')
-    if (!token) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
+    const session = requireSession(request)
+    if (session instanceof NextResponse) return session
+    const userId = session
 
     await connectDB()
 
@@ -25,7 +25,7 @@ export async function PUT(
 
     const goal = await SavingsGoal.findOne({
       _id: id,
-      userId: token.value,
+      userId: userId,
     })
 
     if (!goal) {
@@ -74,10 +74,9 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const token = request.cookies.get('auth_token')
-    if (!token) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
+    const session = requireSession(request)
+    if (session instanceof NextResponse) return session
+    const userId = session
 
     await connectDB()
 
@@ -90,7 +89,7 @@ export async function DELETE(
 
     const goal = await SavingsGoal.findOneAndDelete({
       _id: id,
-      userId: token.value,
+      userId: userId,
     })
 
     if (!goal) {

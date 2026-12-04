@@ -1,20 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { requireSession } from '@/lib/auth'
 import connectDB from '@/lib/mongodb'
 import SavingsGoal from '@/models/SavingsGoal'
 
 export async function GET(request: NextRequest) {
   try {
-    const token = request.cookies.get('auth_token')
-    if (!token) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
+    const session = requireSession(request)
+    if (session instanceof NextResponse) return session
+    const userId = session
 
     await connectDB()
 
     const { searchParams } = new URL(request.url)
     const status = searchParams.get('status') // 'active', 'completed', 'all'
 
-    let query: any = { userId: token.value }
+    let query: any = { userId: userId }
 
     if (status === 'active') {
       query.isCompleted = false
@@ -45,10 +45,9 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const token = request.cookies.get('auth_token')
-    if (!token) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
+    const session = requireSession(request)
+    if (session instanceof NextResponse) return session
+    const userId = session
 
     await connectDB()
 
@@ -56,7 +55,7 @@ export async function POST(request: NextRequest) {
     const { name, targetAmount, currentAmount, deadline, category, priority, notes } = body
 
     const goal = await SavingsGoal.create({
-      userId: token.value,
+      userId: userId,
       name,
       targetAmount,
       currentAmount: currentAmount || 0,

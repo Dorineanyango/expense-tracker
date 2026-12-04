@@ -1,15 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { requireSession } from '@/lib/auth'
 import bcrypt from 'bcryptjs'
 import connectDB from '@/lib/mongodb'
 import User from '@/models/User'
 
 export async function POST(request: NextRequest) {
   try {
-    const token = request.cookies.get('auth_token')
-    
-    if (!token) {
-      return NextResponse.json({ message: 'Unauthorized' }, { status: 401 })
-    }
+    const session = requireSession(request)
+    if (session instanceof NextResponse) return session
+    const userId = session
 
     await connectDB()
 
@@ -30,7 +29,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Find user
-    const user = await User.findById(token.value)
+    const user = await User.findById(userId)
     if (!user) {
       return NextResponse.json({ message: 'User not found' }, { status: 404 })
     }

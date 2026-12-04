@@ -110,7 +110,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       {/* Main Content */}
       <div className="flex-1 flex flex-col overflow-hidden">
         <header className="bg-slate-800 border-b border-slate-700 px-8 py-4 flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-white">Expense Tracker</h1>
+          <h1 aria-hidden="true" className="invisible text-2xl font-bold text-white select-none">
+            Expense Tracker
+          </h1>
+
           <div className="relative">
             <button
               onClick={() => setUserDropdownOpen(!userDropdownOpen)}

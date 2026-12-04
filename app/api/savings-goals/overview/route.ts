@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { requireSession } from '@/lib/auth'
 import connectDB from '@/lib/mongodb'
 import SavingsGoal from '@/models/SavingsGoal'
 import Income from '@/models/Income'
@@ -6,10 +7,9 @@ import Expense from '@/models/Expense'
 
 export async function GET(request: NextRequest) {
   try {
-    const token = request.cookies.get('auth_token')
-    if (!token) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
+    const session = requireSession(request)
+    if (session instanceof NextResponse) return session
+    const userId = session
 
     await connectDB()
 
@@ -20,15 +20,15 @@ export async function GET(request: NextRequest) {
 
     const [incomes, expenses, goals] = await Promise.all([
       Income.find({
-        userId: token.value,
+        userId: userId,
         date: { $gte: startOfMonth, $lte: endOfMonth }
       }),
       Expense.find({
-        userId: token.value,
+        userId: userId,
         date: { $gte: startOfMonth, $lte: endOfMonth }
       }),
       SavingsGoal.find({
-        userId: token.value,
+        userId: userId,
         isCompleted: false
       })
     ])

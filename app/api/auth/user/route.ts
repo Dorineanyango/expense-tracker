@@ -1,19 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { requireSession } from '@/lib/auth'
 import connectDB from '@/lib/mongodb'
 import User from '@/models/User'
 
 export async function GET(request: NextRequest) {
   try {
-    const token = request.cookies.get('auth_token')
-
-    if (!token) {
-      return NextResponse.json({ authenticated: false }, { status: 401 })
-    }
+    const session = requireSession(request)
+    if (session instanceof NextResponse) return session
+    const userId = session
 
     await connectDB()
 
     // Find user by ID from token
-    const user = await User.findById(token.value).select('-password')
+    const user = await User.findById(userId).select('-password')
     if (!user) {
       return NextResponse.json({ authenticated: false }, { status: 401 })
     }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import bcrypt from 'bcryptjs'
 import connectDB from '@/lib/mongodb'
 import User from '@/models/User'
+import { setSessionCookie } from '@/lib/auth'
 
 export async function POST(request: NextRequest) {
   try {
@@ -17,7 +18,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Find user by email
-    const user = await User.findOne({ email })
+    const user = await User.findOne({ email: String(email).trim().toLowerCase() })
     if (!user) {
       return NextResponse.json(
         { message: 'Invalid email or password' },
@@ -39,12 +40,7 @@ export async function POST(request: NextRequest) {
       email: user.email 
     })
     
-    response.cookies.set('auth_token', user._id.toString(), { 
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 60 * 60 * 24 * 7, // 7 days
-    })
+    setSessionCookie(response, user._id.toString())
     
     return response
   } catch (error) {

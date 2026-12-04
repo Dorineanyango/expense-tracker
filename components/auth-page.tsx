@@ -46,14 +46,7 @@ export default function AuthPage() {
           throw new Error(data.message || 'Password reset failed')
         }
 
-        setSuccess('Password reset successful! You can now login with your new password.')
-        setTimeout(() => {
-          setIsForgotPassword(false)
-          setIsLogin(true)
-          setPassword('')
-          setConfirmPassword('')
-          setSuccess('')
-        }, 3000)
+        setSuccess('')
       } else {
         // Handle login/signup
         const endpoint = isLogin ? '/api/auth/login' : '/api/auth/signup'

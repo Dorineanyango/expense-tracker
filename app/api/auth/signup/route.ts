@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import bcrypt from 'bcryptjs'
 import connectDB from '@/lib/mongodb'
 import User from '@/models/User'
+import { setSessionCookie } from '@/lib/auth'
 
 export async function POST(request: NextRequest) {
   try {
@@ -31,7 +32,8 @@ export async function POST(request: NextRequest) {
     }
 
     // Check if user already exists
-    const existingUser = await User.findOne({ email })
+    const normalizedEmail = String(email).trim().toLowerCase()
+    const existingUser = await User.findOne({ email: normalizedEmail })
     if (existingUser) {
       return NextResponse.json(
         { message: 'Email already registered' },
@@ -44,7 +46,7 @@ export async function POST(request: NextRequest) {
 
     // Create new user in database
     const user = await User.create({
-      email,
+      email: normalizedEmail,
       password: hashedPassword,
       username,
     })
@@ -55,12 +57,7 @@ export async function POST(request: NextRequest) {
     })
     
     // Set authentication cookie
-    response.cookies.set('auth_token', user._id.toString(), {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 60 * 60 * 24 * 7, // 7 days
-    })
+    setSessionCookie(response, user._id.toString())
     
     return response
   } catch (error) {

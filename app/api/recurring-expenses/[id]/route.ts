@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { requireSession } from '@/lib/auth'
 import connectDB from '@/lib/mongodb'
 import RecurringExpense from '@/models/RecurringExpense'
 
@@ -7,10 +8,9 @@ export async function PUT(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const token = request.cookies.get('auth_token')
-    if (!token) {
-      return NextResponse.json({ message: 'Not authenticated' }, { status: 401 })
-    }
+    const session = requireSession(request)
+    if (session instanceof NextResponse) return session
+    const userId = session
 
     const { amount, category, description, frequency, isActive } = await request.json()
     const params = await context.params
@@ -18,7 +18,7 @@ export async function PUT(
     await connectDB()
 
     const recurringExpense = await RecurringExpense.findOneAndUpdate(
-      { _id: params.id, userId: token.value },
+      { _id: params.id, userId: userId },
       { amount, category, description, frequency, isActive },
       { new: true }
     )
@@ -47,10 +47,9 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const token = request.cookies.get('auth_token')
-    if (!token) {
-      return NextResponse.json({ message: 'Not authenticated' }, { status: 401 })
-    }
+    const session = requireSession(request)
+    if (session instanceof NextResponse) return session
+    const userId = session
 
     const params = await context.params
 
@@ -58,7 +57,7 @@ export async function DELETE(
 
     const recurringExpense = await RecurringExpense.findOneAndDelete({
       _id: params.id,
-      userId: token.value,
+      userId: userId,
     })
 
     if (!recurringExpense) {

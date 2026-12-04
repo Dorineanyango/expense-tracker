@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { requireSession } from '@/lib/auth'
 import connectDB from '@/lib/mongodb'
 import Income from '@/models/Income'
 
 export async function GET(request: NextRequest) {
   try {
-    const token = request.cookies.get('auth_token')
-    if (!token) {
-      return NextResponse.json({ message: 'Not authenticated' }, { status: 401 })
-    }
+    const session = requireSession(request)
+    if (session instanceof NextResponse) return session
+    const userId = session
 
     const { searchParams } = new URL(request.url)
     const search = searchParams.get('search')
@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
 
     await connectDB()
 
-    const query: any = { userId: token.value }
+    const query: any = { userId: userId }
 
     if (search) {
       query.description = { $regex: search, $options: 'i' }
@@ -61,10 +61,9 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const token = request.cookies.get('auth_token')
-    if (!token) {
-      return NextResponse.json({ message: 'Not authenticated' }, { status: 401 })
-    }
+    const session = requireSession(request)
+    if (session instanceof NextResponse) return session
+    const userId = session
 
     const { amount, source, description, category, date } = await request.json()
 
@@ -75,7 +74,7 @@ export async function POST(request: NextRequest) {
     await connectDB()
 
     const income = await Income.create({
-      userId: token.value,
+      userId: userId,
       amount,
       source,
       description,

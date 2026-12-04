@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { requireSession } from '@/lib/auth'
 import connectDB from '@/lib/mongodb'
 import Expense from '@/models/Expense'
 import Income from '@/models/Income'
@@ -8,16 +9,13 @@ import SavingsGoal from '@/models/SavingsGoal'
 
 export async function DELETE(request: NextRequest) {
   try {
-    const token = request.cookies.get('auth_token')
-    if (!token) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
+    const session = requireSession(request)
+    if (session instanceof NextResponse) return session
+    const userId = session
 
     await connectDB()
 
     // Delete all data for this user
-    const userId = token.value
-
     const results = await Promise.all([
       Expense.deleteMany({ userId }),
       Income.deleteMany({ userId }),

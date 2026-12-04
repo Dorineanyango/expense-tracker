@@ -1,19 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { requireSession } from '@/lib/auth'
 import connectDB from '@/lib/mongodb'
 import RecurringExpense from '@/models/RecurringExpense'
 import Expense from '@/models/Expense'
 
 export async function GET(request: NextRequest) {
   try {
-    const token = request.cookies.get('auth_token')
-    if (!token) {
-      return NextResponse.json({ message: 'Not authenticated' }, { status: 401 })
-    }
+    const session = requireSession(request)
+    if (session instanceof NextResponse) return session
+    const userId = session
 
     await connectDB()
 
     const recurringExpenses = await RecurringExpense.find({ 
-      userId: token.value 
+      userId,
     }).sort({ nextDueDate: 1 })
 
     const formatted = recurringExpenses.map(re => ({
@@ -35,10 +35,9 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const token = request.cookies.get('auth_token')
-    if (!token) {
-      return NextResponse.json({ message: 'Not authenticated' }, { status: 401 })
-    }
+    const session = requireSession(request)
+    if (session instanceof NextResponse) return session
+    const userId = session
 
     const { amount, category, description, frequency, startDate } = await request.json()
 
@@ -49,7 +48,7 @@ export async function POST(request: NextRequest) {
     await connectDB()
 
     const recurringExpense = await RecurringExpense.create({
-      userId: token.value,
+      userId: userId,
       amount,
       category,
       description,

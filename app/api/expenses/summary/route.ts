@@ -1,17 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { requireSession } from '@/lib/auth'
 import connectDB from '@/lib/mongodb'
 import Expense from '@/models/Expense'
 
 export async function GET(request: NextRequest) {
   try {
-    const token = request.cookies.get('auth_token')
-    if (!token) {
-      return NextResponse.json({ message: 'Unauthorized' }, { status: 401 })
-    }
+    const session = requireSession(request)
+    if (session instanceof NextResponse) return session
+    const userId = session
 
     await connectDB()
 
-    const userExpenses = await Expense.find({ userId: token.value }).lean()
+    const userExpenses = await Expense.find({ userId: userId }).lean()
     
     const now = new Date()
     const currentMonth = now.getMonth()

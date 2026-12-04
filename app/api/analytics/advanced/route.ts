@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { requireSession } from '@/lib/auth'
 import connectDB from '@/lib/mongodb'
 import Expense from '@/models/Expense'
 import Income from '@/models/Income'
 
 export async function GET(request: NextRequest) {
   try {
-    const token = request.cookies.get('auth_token')
-    if (!token) {
-      return NextResponse.json({ message: 'Not authenticated' }, { status: 401 })
-    }
+    const session = requireSession(request)
+    if (session instanceof NextResponse) return session
+    const userId = session
 
     await connectDB()
 
@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
 
     // Get expenses for current and last year
     const currentYearExpenses = await Expense.find({
-      userId: token.value,
+      userId: userId,
       date: {
         $gte: new Date(currentYear, 0, 1),
         $lte: new Date(currentYear, 11, 31),
@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
     })
 
     const lastYearExpenses = await Expense.find({
-      userId: token.value,
+      userId: userId,
       date: {
         $gte: new Date(lastYear, 0, 1),
         $lte: new Date(lastYear, 11, 31),
@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
 
     // Get income for current and last year
     const currentYearIncome = await Income.find({
-      userId: token.value,
+      userId: userId,
       date: {
         $gte: new Date(currentYear, 0, 1),
         $lte: new Date(currentYear, 11, 31),
@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
     })
 
     const lastYearIncome = await Income.find({
-      userId: token.value,
+      userId: userId,
       date: {
         $gte: new Date(lastYear, 0, 1),
         $lte: new Date(lastYear, 11, 31),

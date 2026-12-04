@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { requireSession } from '@/lib/auth'
 import connectDB from '@/lib/mongodb'
 import Expense from '@/models/Expense'
 
@@ -7,10 +8,9 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const token = request.cookies.get('auth_token')
-    if (!token) {
-      return NextResponse.json({ message: 'Unauthorized' }, { status: 401 })
-    }
+    const session = requireSession(request)
+    if (session instanceof NextResponse) return session
+    const userId = session
 
     const params = await context.params
 
@@ -18,7 +18,7 @@ export async function DELETE(
 
     const expense = await Expense.findOneAndDelete({
       _id: params.id,
-      userId: token.value,
+      userId: userId,
     })
 
     if (!expense) {
@@ -43,10 +43,9 @@ export async function PUT(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const token = request.cookies.get('auth_token')
-    if (!token) {
-      return NextResponse.json({ message: 'Unauthorized' }, { status: 401 })
-    }
+    const session = requireSession(request)
+    if (session instanceof NextResponse) return session
+    const userId = session
 
     const { amount, category, description, date } = await request.json()
     const params = await context.params
@@ -61,7 +60,7 @@ export async function PUT(
     await connectDB()
 
     const expense = await Expense.findOneAndUpdate(
-      { _id: params.id, userId: token.value },
+      { _id: params.id, userId: userId },
       { amount, category, description, date },
       { new: true }
     )
